@@ -22,6 +22,8 @@ export default function KakaoMap({
   const markersRef = useRef<any[]>([]);
   const infowindowsRef = useRef<any[]>([]);
   const [alert, setAlert] = useState<{ message: string; type: "success" | "error" | "warning" | "info" } | null>(null);
+  // 지도는 SDK 로드 후 비동기로 생성되므로, 생성 완료 시점에 마커를 다시 그리기 위한 상태
+  const [mapReady, setMapReady] = useState(false);
 
   const moveToCurrentLocation = () => {
     if (!mapInstance.current) return;
@@ -59,6 +61,7 @@ export default function KakaoMap({
         };
 
         mapInstance.current = new window.kakao.maps.Map(container, options);
+        setMapReady(true);
 
         if (navigator.geolocation) {
           navigator.geolocation.getCurrentPosition((position) => {
@@ -75,7 +78,7 @@ export default function KakaoMap({
   }, []);
 
   useEffect(() => {
-    if (!mapInstance.current || !window.kakao) return;
+    if (!mapReady || !mapInstance.current || !window.kakao) return;
 
     // 기존 마커 제거
     markersRef.current.forEach(marker => marker.setMap(null));
@@ -131,7 +134,7 @@ export default function KakaoMap({
     if (areas.length > 0) {
       mapInstance.current.setBounds(bounds);
     }
-  }, [areas, onAreaClick]);
+  }, [areas, onAreaClick, mapReady]);
 
   return (
     <>
