@@ -61,6 +61,7 @@ CREATE INDEX idx_smoking_areas_location ON smoking_areas(latitude, longitude);
 CREATE INDEX idx_reviews_area ON reviews(area_id);
 CREATE INDEX idx_favorites_user ON favorites(user_id);
 CREATE INDEX idx_area_reports_user ON area_reports(user_id);
+CREATE INDEX idx_area_reports_area ON area_reports(area_id);
 
 -- 공공데이터 삽입 예시
 -- INSERT INTO smoking_areas (name, address, latitude, longitude, is_indoor, is_public_data, public_data_source, public_data_updated_at, verification_count, is_verified)

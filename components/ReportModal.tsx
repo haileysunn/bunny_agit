@@ -186,11 +186,19 @@ export default function ReportModal({
 
     setIsSubmitting(true);
 
-    const { data: nearbyAreas } = await supabase.rpc('find_nearby_areas', {
+    const { data: nearbyAreas, error: nearbyError } = await supabase.rpc('find_nearby_areas', {
       lat: reportLat,
       lng: reportLng,
-      radius: 5
+      radius: 20
     });
+
+    // 조회 실패를 "근처 장소 없음"으로 처리하면 중복 장소가 생성되므로 제보를 중단
+    if (nearbyError) {
+      console.error('find_nearby_areas 실패:', nearbyError);
+      setAlert({ message: "제보 처리 중 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.", type: "error" });
+      setIsSubmitting(false);
+      return;
+    }
 
     let areaId;
     let verificationCount = 1;
@@ -199,15 +207,22 @@ export default function ReportModal({
       areaId = nearbyAreas[0].id;
       verificationCount = nearbyAreas[0].verification_count + 1;
       
-      await supabase
+      const { error: updateError } = await supabase
         .from('smoking_areas')
         .update({ 
           verification_count: verificationCount,
           is_verified: verificationCount >= 3
         })
         .eq('id', areaId);
+
+      if (updateError) {
+        console.error('smoking_areas 업데이트 실패:', updateError);
+        setAlert({ message: "제보 처리 중 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.", type: "error" });
+        setIsSubmitting(false);
+        return;
+      }
     } else {
-      const { data: newArea } = await supabase
+      const { data: newArea, error: insertError } = await supabase
         .from("smoking_areas")
         .insert([{
           name: formData.name,
@@ -221,7 +236,14 @@ export default function ReportModal({
         .select()
         .single();
       
-      areaId = newArea?.id;
+      if (insertError || !newArea) {
+        console.error('smoking_areas 등록 실패:', insertError);
+        setAlert({ message: "제보 처리 중 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.", type: "error" });
+        setIsSubmitting(false);
+        return;
+      }
+
+      areaId = newArea.id;
     }
 
     if (areaId) {

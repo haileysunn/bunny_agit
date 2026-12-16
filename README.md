@@ -110,7 +110,7 @@ bunnyAgit은 단순한 흡연구역 찾기를 넘어, **흡연자들의 커뮤�
 - **Public Data**: 서울시 공공데이터 (광진구, 관악구, 노원구, 중구, 서대문구 등)
 
 ### Development Tools
-- **AI Assistant**: Amazon Q Developer (Vibe Coding)
+- **AI Assistant**: Amazon Q Developer (Vibe Coding), Claude Code (유지보수·개선)
 - **Version Control**: Git
 - **Package Manager**: npm
 
@@ -240,6 +240,8 @@ npm run dev
 - **favorites**: 즐겨찾기
 
 > 📖 자세한 스키마는 [lib/schema.sql](lib/schema.sql) 참고
+>
+> ⚙️ 초기 설정: Supabase SQL Editor에서 [lib/schema.sql](lib/schema.sql) 실행 후 [lib/find_nearby_function.sql](lib/find_nearby_function.sql) 실행
 
 ---
 
@@ -269,6 +271,29 @@ npm run dev
 이 프로젝트는 [Amazon Q Developer](https://aws.amazon.com/q/)의 **Vibe Coding** 기능을 활용하여 개발되었습니다.
 
 Vibe Coding을 통해 아이디어부터 완성까지 빠르게 구현할 수 있었으며, 개발 과정에서 많은 시간을 절약할 수 있었습니다.
+
+이후 유지보수와 개선 작업에는 [Claude Code](https://claude.com/claude-code)를 활용했습니다.
+
+---
+
+## 🛠️ 개선 이력
+
+### Claude Code로 진행한 개선 (2026-12)
+
+**제보 검증 로직 버그 수정**
+- 동일 장소 판단 반경 수정: `5m` → `20m`
+  - 기존 5m는 지도 탭·GPS 오차보다 작아 같은 장소도 매번 새 장소로 등록되어 3회 검증에 도달하기 어려웠음
+- `find_nearby_areas` 함수의 부동소수 오차 대응
+  - 기존 좌표와 같은 좌표로 제보하면 `acos()` 인자가 1을 미세하게 넘어 `input is out of range` 에러 발생
+  - `LEAST(1, GREATEST(-1, ...))`로 범위를 보정
+- 제보 처리 에러 처리 추가
+  - 근처 장소 조회 실패를 "근처 장소 없음"으로 처리해 중복 장소가 생성되던 문제 수정
+  - 조회·등록·수정 실패 시 제보를 중단하고 재시도 안내
+
+**DB 스크립트 정리**
+- 구버전 저장소에만 있던 `lib/find_nearby_function.sql`을 이관
+- `schema.sql`에 누락된 `idx_area_reports_area` 인덱스 추가
+- 초기 설정 순서(schema.sql → find_nearby_function.sql) 문서화
 
 ---
 
